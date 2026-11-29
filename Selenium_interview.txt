@@ -21799,19 +21799,660 @@ One-minute summary to memorize
 The Basic-auth popup is a native browser dialog, so Selenium can’t see it in the DOM. In Selenium 4 I use HasAuthentication.register() with a URI predicate, or I set an Authorization header through DevTools. To avoid repeated logins, I log in once through the API and inject the cookie or token, opening the domain first because cookies are domain-bound. For MFA, I use a test account without MFA, a fixed OTP, or generate a TOTP from the shared secret.
 
 #====================================================================================================
-# Q :
+# Q : What is Log4j?
+Log4j is a brilliant logging API available both on Java and .net framework. Advantages are:
 
+1. Log4j allows you to have a very good logging infrastructure without putting in any effort.
+2. Log4j gives you the ability to categorize logs at different levels (Trace, Debug, Info, Warn, Error and Fatal).
+3. Log4j gives you the ability to direct logs to different outputs. For e.g. to a file, Console or a Database.
+4. Log4j gives you the ability to define the format of output logs.
+5. Log4j gives you the ability to write Asynchronous logs which helps to increase the performance of the application.
 
+#------------------------------------------------------------------#
+Log4j
+	Log4j consists of four main components
+
+1. LogManager
+2. Loggers
+3. Appenders
+4. Layouts
+
+#---------------------------------------------------------------------#
+LogManager : 
+	
+This is the static class that helps us get loggers with different names and hierarchy.
+
+import org.apache.log4j.BasicConfigurator;
+import org.apache.log4j.LogManager;
+import org.apache.log4j.Logger;
+
+public class SampleEntry {
+
+	//mainLogger is a logger object that we got from LogManager. All loggers are 
+        //using this method only. We can consider LogManager as a factory to create
+        //Logger objects
+	static Logger mainLogger = LogManager.getLogger(SampleEntry.class.getName());
+
+	public static void main(String[] args) {
+		// TODO Auto-generated method stub
+
+		BasicConfigurator.configure();
+		mainLogger.info("This is just a logger");	
+
+	}
+}
+
+#====================================================================================================
+# Q : Log4j (Log4j 2) Components
+
+Log4j is a Java logging framework. Instead of System.out.println, you log through a configurable pipeline:
+
+Your code → LogManager → Logger → Appender(s) → Layout → Destination (console/file/DB)
+
+The examples below use Log4j 2, the current version. Use 2.17.1 or later because of the Log4Shell vulnerability (CVE-2021-44228).
+
+Setup (Maven)
+xml
+<dependency>
+    <groupId>org.apache.logging.log4j</groupId>
+    <artifactId>log4j-api</artifactId>
+    <version>2.23.1</version>
+</dependency>
+<dependency>
+    <groupId>org.apache.logging.log4j</groupId>
+    <artifactId>log4j-core</artifactId>
+    <version>2.23.1</version>
+</dependency>
+
+Put log4j2.xml in src/main/resources and Log4j picks it up automatically.
+
+1. LogManager
+
+LogManager is the entry point. It reads the configuration and gives you Logger objects. It keeps one logger per name, so the same name always returns the same instance.
+
+Syntax
+
+java
+Logger logger = LogManager.getLogger(MyClass.class);   // name = fully qualified class name
+Logger logger = LogManager.getLogger("com.app.service"); // by explicit name
+Logger root   = LogManager.getRootLogger();              // root logger
+Logger logger = LogManager.getLogger();                  // uses calling class automatically
+
+Other useful methods: LogManager.shutdown() flushes appenders and stops logging, and LogManager.getContext() returns the LoggerContext.
+
+2. Loggers
+
+A Logger is the object you call to create log events. Each logger has a name and a level, and loggers form a hierarchy based on dot-separated names. com.app.service is a child of com.app, which is a child of com, which is a child of root. Children inherit the parent’s level and appenders unless overridden.
+
+Log levels (lowest to highest severity)
+Level	Use
+TRACE	Very fine-grained flow details
+DEBUG	Diagnostic info for developers
+INFO	Normal milestones (app started, order placed)
+WARN	Unexpected but recoverable
+ERROR	Operation failed
+FATAL	App cannot continue
+
+If a logger’s level is INFO, it logs INFO, WARN, ERROR and FATAL, and drops DEBUG and TRACE.
+
+Logging methods
+java
+logger.trace("entering method");
+logger.debug("userId = {}", userId);             // parameterized, preferred
+logger.info("Order {} placed by {}", orderId, user);
+logger.warn("Retry {} of 3", attempt);
+logger.error("Payment failed for order {}", orderId, exception); // exception last → stack trace printed
+logger.fatal("DB unreachable, shutting down");
+
+logger.log(Level.INFO, "generic call");
+Best practices
+Use {} placeholders, not string concatenation. The message is only built if the level is enabled.
+Declare the logger as private static final Logger.
+Pass the exception as the last argument to get the stack trace.
+For expensive arguments, use a lambda: logger.debug("Data: {}", () -> heavyCall());
+Use if (logger.isDebugEnabled()) only when building the arguments is costly.
+Additivity
+
+By default, an event handled by a child logger is also passed up to its parent’s appenders. Set additivity="false" to stop this, otherwise you get duplicate lines.
+
+3. Appenders
+
+An appender decides where the log output goes. A logger can have multiple appenders, such as console and file together.
+
+Appender	Destination
+Console	stdout/stderr
+File	A single file
+RollingFile	File that rolls by size/time
+JDBC	Database table
+SMTP	Email (e.g., on ERROR)
+Async	Wraps another appender for performance
+Socket, Kafka	Remote systems
+Syntax in log4j2.xml
+xml
+<Appenders>
+    <Console name="ConsoleAppender" target="SYSTEM_OUT">
+        <PatternLayout pattern="%d{HH:mm:ss} %-5level %logger{1} - %msg%n"/>
+    </Console>
+
+    <File name="FileAppender" fileName="logs/app.log" append="true">
+        <PatternLayout pattern="%d{yyyy-MM-dd HH:mm:ss} [%t] %-5level %logger{36} - %msg%n"/>
+    </File>
+
+    <RollingFile name="RollingAppender"
+                 fileName="logs/app.log"
+                 filePattern="logs/app-%d{yyyy-MM-dd}-%i.log.gz">
+        <PatternLayout pattern="%d [%t] %-5level %logger - %msg%n"/>
+        <Policies>
+            <TimeBasedTriggeringPolicy interval="1"/>
+            <SizeBasedTriggeringPolicy size="10MB"/>
+        </Policies>
+        <DefaultRolloverStrategy max="7"/>
+    </RollingFile>
+</Appenders>
+
+RollingFile starts a new file at each trigger (daily or 10 MB) and archives the old one as .gz. max="7" keeps the last 7 archives.
+
+You can also attach a Filter to an appender, for example to accept only ERROR and above:
+
+xml
+<ThresholdFilter level="ERROR" onMatch="ACCEPT" onMismatch="DENY"/>
+4. Layouts
+
+A layout formats each log event into the final output string. It is nested inside an appender.
+
+Layout	Output
+PatternLayout	Custom text using a pattern string (most common)
+JsonLayout	JSON, good for ELK/Splunk
+XmlLayout	XML
+HtmlLayout	HTML table
+CsvParameterLayout	CSV
+PatternLayout conversion characters
+Pattern	Meaning
+%d{yyyy-MM-dd HH:mm:ss}	Date/time
+%t	Thread name
+%-5level	Level, left-justified in 5 chars
+%logger{36}	Logger name, abbreviated to 36 chars
+%msg or %m	The log message
+%n	Newline
+%c	Logger name
+%C	Class name (slow)
+%M	Method name (slow)
+%L	Line number (slow)
+%ex	Exception stack trace
+
+Avoid %C, %M and %L in production because they need stack inspection and are expensive.
+
+JSON layout example:
+
+xml
+<Console name="JsonConsole">
+    <JsonLayout compact="true" eventEol="true"/>
+</Console>
+Complete Working Example
+src/main/resources/log4j2.xml
+xml
+<?xml version="1.0" encoding="UTF-8"?>
+<Configuration status="WARN">
+
+    <Properties>
+        <Property name="LOG_PATTERN">%d{yyyy-MM-dd HH:mm:ss} [%t] %-5level %logger{36} - %msg%n</Property>
+    </Properties>
+
+    <Appenders>
+        <Console name="Console" target="SYSTEM_OUT">
+            <PatternLayout pattern="${LOG_PATTERN}"/>
+        </Console>
+
+        <RollingFile name="File"
+                     fileName="logs/app.log"
+                     filePattern="logs/app-%d{yyyy-MM-dd}-%i.log.gz">
+            <PatternLayout pattern="${LOG_PATTERN}"/>
+            <Policies>
+                <SizeBasedTriggeringPolicy size="5MB"/>
+            </Policies>
+            <DefaultRolloverStrategy max="5"/>
+        </RollingFile>
+    </Appenders>
+
+    <Loggers>
+        <!-- Specific logger: DEBUG for our package, file only -->
+        <Logger name="com.app.service" level="debug" additivity="false">
+            <AppenderRef ref="File"/>
+        </Logger>
+
+        <!-- Root logger: INFO to console and file -->
+        <Root level="info">
+            <AppenderRef ref="Console"/>
+            <AppenderRef ref="File"/>
+        </Root>
+    </Loggers>
+</Configuration>
+com/app/service/OrderService.java
+java
+package com.app.service;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
+public class OrderService {
+
+    private static final Logger logger = LogManager.getLogger(OrderService.class);
+
+    public void placeOrder(int orderId, String user) {
+        logger.debug("Entering placeOrder with id={}", orderId);
+        logger.info("Order {} placed by {}", orderId, user);
+
+        try {
+            int result = 10 / (orderId - 101);   // throws when orderId = 101
+        } catch (ArithmeticException e) {
+            logger.error("Payment failed for order {}", orderId, e);
+        }
+    }
+}
+Main.java
+java
+import com.app.service.OrderService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
+public class Main {
+    private static final Logger logger = LogManager.getLogger(Main.class);
+
+    public static void main(String[] args) {
+        logger.info("Application started");
+        new OrderService().placeOrder(101, "Uzma");
+        logger.warn("Finishing up");
+    }
+}
+Output
+
+Console (root level INFO, and com.app.service is not additive so its logs go only to the file):
+
+2026-11-18 21:56:10 [main] INFO  Main - Application started
+2026-11-18 21:56:10 [main] WARN  Main - Finishing up
+
+File logs/app.log (also holds DEBUG from OrderService):
+
+2026-11-18 21:56:10 [main] INFO  Main - Application started
+2026-11-18 21:56:10 [main] DEBUG c.a.s.OrderService - Entering placeOrder with id=101
+2026-11-18 21:56:10 [main] INFO  c.a.s.OrderService - Order 101 placed by Uzma
+2026-11-18 21:56:10 [main] ERROR c.a.s.OrderService - Payment failed for order 101
+java.lang.ArithmeticException: / by zero
+    at com.app.service.OrderService.placeOrder(OrderService.java:14)
+...
+Other Configuration Formats
+
+Log4j 2 also accepts log4j2.properties, log4j2.json and log4j2.yaml. Properties example:
+
+properties
+rootLogger.level = info
+rootLogger.appenderRef.stdout.ref = Console
+
+appender.console.type = Console
+appender.console.name = Console
+appender.console.layout.type = PatternLayout
+appender.console.layout.pattern = %d{HH:mm:ss} %-5level %logger{1} - %msg%n
+Extras Worth Knowing
+
+Async logging keeps log I/O off your main thread:
+
+xml
+<Async name="AsyncFile"><AppenderRef ref="File"/></Async>
+
+ThreadContext (MDC) adds per-request data such as a correlation ID to every log line:
+
+java
+ThreadContext.put("requestId", "REQ-123");
+// pattern: %X{requestId}
+ThreadContext.clearAll();
+
+Interview Quick Answers
+
+1. What are the main components of Log4j? LogManager (entry point), Loggers (create events), Appenders (destination) and Layouts (format).
+
+2. What are the log levels? TRACE < DEBUG < INFO < WARN < ERROR < FATAL, plus ALL and OFF for config.
+
+3. What is additivity? Whether a logger also passes events to its parent’s appenders. Set additivity="false" to prevent duplicates.
+
+4. Why use {} placeholders? The message string is built only if that level is enabled, which avoids wasted concatenation.
+
+5. What is the difference between a Logger and an Appender? A logger decides whether an event is logged, based on its level. An appender decides where it goes.
+
+6. How do you log to both console and file? Attach two AppenderRef entries to the same logger.
+
+7. How do you stop log files growing forever? Use RollingFile with size/time policies and a rollover strategy.
+
+8. Log4j 1.x vs 2.x? 1.x is end-of-life. 2.x adds async loggers, parameterized messages, auto-reload, plugin architecture and better performance.
+
+9. What is the Log4j configuration lookup order? Log4j 2 looks for log4j2-test.* on the classpath first, then log4j2.*, and falls back to a default console configuration (ERROR level) if none is found.
 
 
 #====================================================================================================
-# Q :
+# Q : Log4j Interview Questions: Detailed Answers
+1. Main components of Log4j
+Your code → LogManager → Logger → (level check) → Appender(s) → Layout → Console / File / DB
 
+Component	| Role								| Analogy
+LogManager	| Reads config and hands out Logger objects (one per name)	| Factory
+Logger		| Creates log events at a level (info, error...)		| The one who writes
+Appender	| Sends the event to a destination				| Where it goes
+Layout		| Formats the event as text/JSON/XML				| How it looks
 
+Behind the scenes, LogManager holds a LoggerContext, which holds the Configuration parsed from log4j2.xml.
 
+java
+Logger log = LogManager.getLogger(LoginPage.class);  // LogManager
+log.info("Login started");                           // Logger → Appender → Layout
+xml
+<Configuration>
+  <Appenders>
+    <Console name="Console">                                    <!-- Appender -->
+      <PatternLayout pattern="%d %-5level %logger{1} - %msg%n"/><!-- Layout -->
+    </Console>
+  </Appenders>
+  <Loggers>
+    <Root level="info"><AppenderRef ref="Console"/></Root>      <!-- Logger config -->
+  </Loggers>
+</Configuration>
 
-#====================================================================================================
-# Q :
+Output: 2026-11-18 21:58:01,120 INFO LoginPage - Login started
+
+2. Log levels
+Level		| Numeric value	| Typical use
+OFF		| 0		| Turn logging off
+FATAL		| 100		| App can’t continue
+ERROR		| 200		| Operation failed
+WARN		| 300		| Unexpected but recoverable
+INFO		| 400		| Business milestones
+DEBUG		| 500		| Developer diagnostics
+TRACE		| 600		| Step-by-step flow
+ALL		| Integer.MAX	| Log everything
+
+Rule: an event is logged if its level is at least as severe as the logger’s configured level. With level="warn", you see WARN, ERROR and FATAL. INFO, DEBUG and TRACE are dropped.
+
+java
+private static final Logger log = LogManager.getLogger(App.class);
+
+log.trace("method entered");
+log.debug("cart = {}", cart);
+log.info("Order placed");
+log.warn("Retrying, attempt {}", 2);
+log.error("Payment failed", exception);
+log.fatal("DB down, exiting");
+
+With <Root level="info">, only the last four lines print.
+
+ALL and OFF are used only in configuration, not as logging methods:
+
+xml
+<Logger name="com.app.noisy" level="off"/>
+<Logger name="com.app.debugme" level="all"/>
+
+Custom levels are possible, for example a level between INFO and WARN:
+
+java
+final Level NOTICE = Level.forName("NOTICE", 350);
+log.log(NOTICE, "Custom level message");
+
+3. Additivity
+
+Loggers form a hierarchy by name: com.app.service → com.app → com → Root. After a logger handles an event, it passes the event up to its parent’s appenders. This is additivity, and it’s true by default.
+
+Problem (additivity true):
+
+xml
+<Loggers>
+  <Logger name="com.app" level="debug">
+    <AppenderRef ref="Console"/>
+  </Logger>
+  <Root level="info">
+    <AppenderRef ref="Console"/>
+  </Root>
+</Loggers>
+java
+LogManager.getLogger("com.app.Test").info("Hello");
+
+10:00:01 INFO  Test - Hello      ← from com.app logger
+10:00:01 INFO  Test - Hello      ← again from Root (duplicate)
+
+Fix:
+
+xml
+<Logger name="com.app" level="debug" additivity="false">
+  <AppenderRef ref="Console"/>
+</Logger>
+
+The line now prints once.
+
+Two details interviewers like:
+
+The parent’s level is not re-checked for events coming up from a child. Only the parent’s appenders (and their filters/thresholds) apply. So a child at DEBUG can still push DEBUG events to Root’s appenders even though Root is INFO.
+Use additivity="false" when you want a package to log only to its own file.
+
+4. Why use {} placeholders
+
+Bad (concatenation):
+
+log.debug("User " + user + " bought " + items + " items");
+
+The string is always built, even when DEBUG is off. That wastes CPU and memory and calls toString() on everything.
+
+Good (parameterized):
+
+log.debug("User {} bought {} items", user, items);
+
+Log4j checks the level first. If DEBUG is off, no string is built and toString() is never called.
+
+Details worth knowing:
+
+// 1. Multiple placeholders fill in order
+log.info("Order {} by {} for {}", id, user, amount);
+
+// 2. Exception goes LAST and does not need a placeholder → stack trace is printed
+log.error("Payment failed for order {}", id, ex);
+
+// 3. Literal braces: escape with backslash
+log.info("Format is \\{}");
+
+// 4. Expensive arguments: the method is still called even if DEBUG is off...
+log.debug("Report: {}", buildHugeReport());          // buildHugeReport() always runs!
+
+// ...so use a lambda (Log4j 2 only) to defer it
+log.debug("Report: {}", () -> buildHugeReport());    // runs only if DEBUG enabled
+
+// 5. Or an explicit guard
+if (log.isDebugEnabled()) {
+    log.debug("Report: {}", buildHugeReport());
+}
+
+Placeholders avoid wasted string building. They don’t avoid evaluating the arguments themselves.
+
+5. Logger vs Appender
+			| Logger			| Appender
+Question it answers	| Should this event be logged?	| Where should it be written?
+Controlled by		| Level (info, debug...)	| Destination type (Console, File, JDBC)
+Count			| Many (one per class/package)	| Many (shared by loggers via ref)
+
+Both can filter. The logger level is checked first. Then each appender can apply its own filter or threshold.
+
+Example: DEBUG goes to the file, but the console only shows WARN and above
+
+xml
+<Appenders>
+  <Console name="Console">
+    <ThresholdFilter level="warn" onMatch="ACCEPT" onMismatch="DENY"/>
+    <PatternLayout pattern="%d{HH:mm:ss} %-5level %msg%n"/>
+  </Console>
+  <File name="File" fileName="logs/app.log">
+    <PatternLayout pattern="%d [%t] %-5level %logger{36} - %msg%n"/>
+  </File>
+</Appenders>
+
+<Loggers>
+  <Root level="debug">                       <!-- logger lets DEBUG+ through -->
+    <AppenderRef ref="Console"/>             <!-- console filter drops < WARN -->
+    <AppenderRef ref="File"/>                <!-- file gets everything -->
+  </Root>
+</Loggers>
+java
+log.debug("detail");   // file only
+log.warn("careful");   // console + file
+
+You can also set the level on the reference itself:
+
+xml
+<AppenderRef ref="Console" level="warn"/>
+6. Logging to both console and file
+
+Define two appenders and attach both to the same logger.
+
+xml
+<?xml version="1.0" encoding="UTF-8"?>
+<Configuration status="WARN">
+  <Appenders>
+    <Console name="Console" target="SYSTEM_OUT">
+      <PatternLayout pattern="%d{HH:mm:ss} %-5level %logger{1} - %msg%n"/>
+    </Console>
+
+    <File name="File" fileName="logs/test.log" append="true">
+      <PatternLayout pattern="%d{yyyy-MM-dd HH:mm:ss} [%t] %-5level %logger{36} - %msg%n"/>
+    </File>
+  </Appenders>
+
+  <Loggers>
+    <Root level="info">
+      <AppenderRef ref="Console"/>
+      <AppenderRef ref="File"/>
+    </Root>
+  </Loggers>
+</Configuration>
+java
+log.info("Browser launched");
+Console: 21:58:10 INFO Base - Browser launched
+logs/test.log: 2026-11-18 21:58:10 [main] INFO com.framework.Base - Browser launched
+
+Per-test log file in Selenium/TestNG frameworks (using ThreadContext + RoutingAppender, or the ${ctx:...} lookup):
+
+xml
+<File name="PerTest" fileName="logs/${ctx:testName}.log">
+  <PatternLayout pattern="%d %-5level %msg%n"/>
+</File>
+java
+ThreadContext.put("testName", method.getName());  // in @BeforeMethod
+ThreadContext.clearAll();                          // in @AfterMethod
+
+7. Stopping log files from growing forever
+
+Use RollingFile. It closes the current file on a trigger and starts a new one.
+
+xml
+<RollingFile name="Rolling"
+             fileName="logs/app.log"
+             filePattern="logs/archive/app-%d{yyyy-MM-dd}-%i.log.gz">
+  <PatternLayout pattern="%d [%t] %-5level %logger{36} - %msg%n"/>
+
+  <Policies>                                       <!-- WHEN to roll -->
+    <TimeBasedTriggeringPolicy interval="1" modulate="true"/>   <!-- daily -->
+    <SizeBasedTriggeringPolicy size="10MB"/>                    <!-- or 10 MB -->
+    <OnStartupTriggeringPolicy/>                                <!-- optional: on app start -->
+  </Policies>
+
+  <DefaultRolloverStrategy max="10">               <!-- HOW to roll -->
+    <Delete basePath="logs/archive" maxDepth="1">  <!-- clean old archives -->
+      <IfFileName glob="app-*.log.gz"/>
+      <IfLastModified age="30d"/>
+    </Delete>
+  </DefaultRolloverStrategy>
+</RollingFile>
+
+How it works:
+
+Policies decide when to roll. When multiple are listed, rollover happens if any triggers.
+filePattern names the archive. %d{...} is the date, %i is a counter (1, 2, 3...) for same-day rollovers. An extension of .gz or .zip compresses automatically.
+max="10" limits the %i counter, so the oldest archives are overwritten.
+Delete action removes files older than 30 days.
+CronTriggeringPolicy is an alternative: <CronTriggeringPolicy schedule="0 0 0 * * ?"/> rolls at midnight.
+
+Result:
+
+logs/app.log                         ← current
+logs/archive/app-2026-11-17-1.log.gz
+logs/archive/app-2026-11-17-2.log.gz
+logs/archive/app-2026-11-16-1.log.gz
+
+8. Log4j 1.x vs 2.x
+Feature		| Log4j 1.x			| Log4j 2.x
+Status		| End-of-life since Aug 2015	| Actively maintained
+Package		| org.apache.log4j		| org.apache.logging.log4j
+Architecture	| Single JAR			| log4j-api (interface) + log4j-core (implementation)
+Config files	| log4j.properties/XML		| log4j2.xml/.json/.yaml/.properties
+Async logging	| Limited AsyncAppender		| Async Loggers (LMAX Disruptor), much higher throughput
+Parameterized logging	| No (concatenation)	| log.info("x={}", x)
+Lambdas		| No				| log.debug("{}", () -> expensive())
+Auto-reload config 	| Weak/watchdog		| monitorInterval="30"
+Garbage-free mode	| No			| Yes
+Plugins		| No				| Plugin architecture for custom appenders/layouts
+Filters		| Basic				| Rich (Threshold, Regex, Marker, Burst, Script...)
+Known security issues	| Unpatched, e.g. JMSAppender CVE-2021-4104	| Patched; use 2.17.1+ (Log4Shell CVE-2021-44228 was in 2.x ≤ 2.14)
+
+Code difference:
+
+java
+// Log4j 1.x
+import org.apache.log4j.Logger;
+import org.apache.log4j.PropertyConfigurator;
+Logger log = Logger.getLogger(App.class);
+PropertyConfigurator.configure("log4j.properties");
+
+// Log4j 2.x
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+Logger log = LogManager.getLogger(App.class);   // config auto-loaded
+
+Auto-reload:
+
+xml
+<Configuration status="WARN" monitorInterval="30">
+
+Async logger (add com.lmax:disruptor and set the system property):
+
+-Dlog4j2.contextSelector=org.apache.logging.log4j.core.async.AsyncLoggerContextSelector
+
+or per logger:
+
+xml
+<AsyncLogger name="com.app" level="info"><AppenderRef ref="File"/></AsyncLogger>
+9. Configuration lookup order (Log4j 2)
+
+Log4j 2 searches in this order and uses the first one found:
+
+System property log4j.configurationFile (path or URL). In 2.24+ the name log4j2.configurationFile is also accepted.
+On the classpath, test configs first, in this format order: properties → yaml/yml → json/jsn → xml
+log4j2-test.properties, log4j2-test.yaml, log4j2-test.json, log4j2-test.xml
+Then the normal configs, same format order:
+log4j2.properties, log4j2.yaml, log4j2.json, log4j2.xml
+Any ConfigurationFactory plugin found through ServiceLoader.
+DefaultConfiguration: console appender, pattern %d{HH:mm:ss.SSS} [%t] %-5level %logger{36} - %msg%n, root level ERROR only.
+
+Practical use:
+
+src/main/resources/log4j2.xml          ← production config (INFO)
+src/test/resources/log4j2-test.xml     ← overrides it during tests (DEBUG)
+
+Because -test files are checked before the normal ones, test runs automatically pick up the test config.
+
+Override at runtime:
+
+java -Dlog4j.configurationFile=/opt/config/log4j2-prod.xml -jar app.jar
+
+Debug config problems by turning on Log4j’s internal status logging:
+
+xml
+<Configuration status="TRACE">
+
+It prints which file was loaded and any errors.
+
+Common issue: if no config is found, you only see ERROR and FATAL on the console, and INFO/DEBUG look “missing”. The fix is to check that log4j2.xml is in src/main/resources (or in the classpath root) and spelled exactly right.
 
 
 
