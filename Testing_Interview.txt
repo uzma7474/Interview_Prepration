@@ -1,4 +1,93 @@
-#==============================================================================================
+#===========================================================
+
+Work within an Agile/Scrum environment to define, design, and deliver high-quality software products.
+Participate in product vision, requirements analysis, backlog grooming, and quality planning activities.
+Bridge the gap between Product Management and Engineering by translating high-level requirements into actionable quality validation and test strategies.
+Investigate and resolve complex customer-reported defects, escalations, and production issues.
+Perform detailed Root Cause Analysis (RCA) on critical defects, performance issues, and test failures, and recommend long-term corrective and preventive actions.
+Collaborate with engineering teams to provide quality assessments, risk analysis, and delivery estimates for new features and product enhancements.
+Work closely with Technical Product Managers and cross-functional R&D teams to manage dependencies and testing requirements.
+Design, develop, and maintain scalable automation frameworks and testing infrastructure.
+Create and maintain automated test suites covering functional, integration, regression, and performance testing scenarios.
+Develop and execute automated tests using modern automation technologies including Playwright and related testing frameworks.
+Design and implement performance, load, stress, and scalability testing solutions using Apache JMeter and other performance testing tools.
+Gather performance testing requirements and validate system reliability, scalability, throughput, and capacity under varying workloads.
+Develop automated performance test environments and test data strategies.
+Continuously improve product quality through enhanced automation coverage, performance testing, and process improvements.
+Leverage AI-assisted engineering tools such as GitHub Copilot, Claude, and other AI platforms to accelerate automation development, test creation, defect analysis, and productivity.
+Analyze application logs, performance metrics, infrastructure telemetry, and monitoring data to identify quality risks and bottlenecks.
+Mentor junior QA engineers and contribute to quality engineering best practices across the organization.
+Document test strategies, RCA findings, performance benchmarks, quality metrics, and knowledge articles.
+
+Required Qualifications
+
+Bachelor's or Master's degree in Computer Science, Information Technology, Software Engineering, or related field.
+1-2 years of experience in Software QA, Test Automation, or Quality Engineering roles.
+Strong understanding of Agile and Scrum development methodologies.
+Hands-on experience in developing and maintaining test automation frameworks.
+Experience with:
+Playwright
+Automated Functional Testing
+Regression Testing
+Integration Testing
+API Testing
+Performance and Load Testing
+Apache JMeter
+CI/CD pipelines
+Test management and defect tracking tools
+Strong knowledge of software testing methodologies, test design techniques, and quality assurance processes.
+Proven experience conducting Root Cause Analysis (RCA) and driving quality improvements.
+Experience working on customer escalations, production issues, and critical release validation activities.
+Strong analytical, troubleshooting, and problem-solving skills.
+Excellent verbal and written communication skills.
+Ability to collaborate effectively with both technical and business stakeholders.
+Preferred Qualifications
+
+Experience with scripting and automation using Python.
+Experience testing enterprise-scale SaaS and cloud-based applications.
+Knowledge of:
+REST APIs
+HTTP protocols
+TypeScript
+Java
+SOAP services
+Enterprise application integrations
+Familiarity with cloud platforms such as:
+Microsoft Azure
+Amazon Web Services (AWS EC2)
+Experience with observability, monitoring, and application performance analysis tools.
+Understanding of networking concepts and distributed systems architecture.
+Experience utilizing AI-assisted testing and automation tools for test generation and productivity improvements.
+Key Competencies
+
+Advanced troubleshooting and problem-solving
+Test automation expertise
+Performance engineering mindset
+Customer-focused quality ownership
+Strong analytical thinking
+Technical leadership and mentoring
+Cross-functional collaboration
+Effective communication and stakeholder management
+Continuous improvement mindset
+Ability to perform effectively during critical customer escalations
+
+Success Measures
+
+Resolution of critical quality and performance issues
+Reduction in escaped defects and customer-reported issues
+Improvement in automation and regression coverage
+Increased performance testing effectiveness and system reliability
+High-quality RCA reports and preventive actions
+Improved release readiness and product stability
+Knowledge sharing and mentorship contributions across the QA organization
+
+Life at PTC is about more than working with today’s most cutting-edge technologies to transform the physical world. It’s about showing up as you are and working alongside some of today’s most talented industry leaders to transform the world around you.
+
+If you share our passion for problem-solving through innovation, you’ll likely become just as passionate about the PTC experience as we are. Are you ready to explore your next career move with us?
+
+
+
+#==========================================================================================================
 # Q : Smoke VS Sanity Testing , Regression vs Retesting .
 
 ==>  Smoke and Sanity testing are both build-verification testing, while Retesting and Regression testing are generally performed after defect fixes or changes. The main difference is their purpose and scope
@@ -68,6 +157,9 @@ Strong interview answer
 “Smoke testing is broad and shallow testing of critical functionality to verify that a build is stable enough for further testing. Sanity testing is narrow and focused testing performed after a specific change or fix to verify the affected functionality. Retesting specifically verifies that a previously failed test now passes after a defect fix, whereas regression testing checks whether the change has introduced defects in existing functionality.”
 
 #=================================================================================================
+# Agile Methodology or Agile model : 
+* Agile Principle : 
+1. 
 
 
 

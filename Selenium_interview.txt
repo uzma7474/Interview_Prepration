@@ -1,3 +1,26 @@
+/*
+ * Register account -> 
+ * First name = Priyanka , Last name = Patil
+ * Phone Number = 9985269885
+ * Email = priyanka.patil@example.com ,  Password = Priyanka@123
+ * 
+ * 
+ * 
+
+ * 
+ *  
+ *  Register account -> 
+ * First name = Sid , Last name = Patil
+ * Phone Number = 9853669450
+ * Email = sid.patil@gmail.com ,  Password = sidPatil@123
+ * 
+ * 
+ * 
+ * 
+ */
+
+#==============================================================================================
+
 https://selectorshub.com/xpath-practice-page/
 
 ====================================================================================================
